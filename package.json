@@ -1,0 +1,23 @@
+{
+  "name": "fathom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fathom — a dialogue-driven descent game",
+  "license": "MIT",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check server.js"
+  },
+  "keywords": [
+    "game",
+    "javascript",
+    "html5",
+    "narrative",
+    "dialogue",
+    "threejs"
+  ]
+}

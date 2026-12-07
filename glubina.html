@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fathom — Глубина: последний маяк</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#010409; font-family:'Segoe UI',Arial,sans-serif; color:#bcd4f5; }
+  #cv{ position:fixed; inset:0; display:block; cursor:crosshair; }
+  #vig{ position:fixed; inset:0; z-index:8; pointer-events:none;
+       background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.82) 100%); }
+  #ui{ position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #hud{ position:absolute; top:16px; left:20px; right:20px; display:flex; justify-content:space-between; align-items:flex-start; font-size:14px; }
+  #hud .block{ background:rgba(5,12,26,.72); border:1px solid rgba(80,140,255,.28); border-radius:8px; padding:9px 13px; box-shadow:0 4px 20px rgba(0,0,0,.4); }
+  .lbl{ color:#6f87b8; font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+  .val{ color:#dbe9ff; font-size:18px; font-weight:700; }
+  .val b{ color:#8ff; text-shadow:0 0 10px rgba(120,190,255,.7); }
+  #hpwrap{ width:170px; height:11px; border:1px solid #2a3a60; background:#080f1e; border-radius:6px; overflow:hidden; margin-top:6px; }
+  #hp{ height:100%; width:100%; background:linear-gradient(90deg,#3fd,#8e6); }
+  #chargewrap{ margin-top:5px; width:170px; height:5px; border:1px solid #1e2c4a; background:#080f1e; border-radius:3px; overflow:hidden; }
+  #chargebar{ height:100%; width:100%; background:linear-gradient(90deg,#3fd,#8e6); }
+  #dialog{ position:absolute; left:50%; bottom:9%; transform:translateX(-50%); width:min(680px,92vw);
+           background:rgba(4,10,24,.9); border:1px solid rgba(90,150,255,.35); border-radius:14px;
+           padding:20px 24px; text-align:center; font-size:17px; line-height:1.55; display:none; z-index:11;
+           box-shadow:0 0 40px rgba(60,130,255,.25); }
+  #dialog .speaker{ color:#8fd; font-size:12px; letter-spacing:2px; text-transform:uppercase; margin-bottom:7px; }
+  #dialog .press{ color:#5c6b8f; font-size:12px; margin-top:12px; animation:blink 1.4s infinite; }
+  @keyframes blink{ 50%{ opacity:.25; } }
+  #big{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        text-align:center; background:radial-gradient(circle at 50% 35%, rgba(16,34,70,.65), rgba(1,4,9,.96)); z-index:12; }
+  #big h1{ font-size:clamp(46px,9vw,88px); letter-spacing:7px; margin-bottom:8px;
+           background:linear-gradient(180deg,#dff,#59f 55%,#0a2); -webkit-background-clip:text; background-clip:text; color:transparent;
+           filter:drop-shadow(0 0 24px rgba(100,180,255,.5)); }
+  #big .sub{ color:#7d92c0; font-size:15px; margin:6px 0 26px; max-width:560px; line-height:1.65; }
+  #big .sub b{ color:#aee; }
+  button.pill{ pointer-events:auto; font-size:17px; padding:15px 44px; border:none; border-radius:10px; cursor:pointer;
+      background:linear-gradient(90deg,#2ad,#3fd); color:#03101a; font-weight:700; letter-spacing:2px;
+      box-shadow:0 0 30px rgba(60,180,255,.45); transition:transform .12s, filter .12s; }
+  button.pill:hover{ transform:translateY(-2px) scale(1.03); filter:brightness(1.15); }
+  .cred{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); color:#3c4a6e; font-size:12px; white-space:nowrap; }
+  #end{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+        background:radial-gradient(circle at 50% 50%, rgba(10,25,50,.75), rgba(1,4,9,.97)); z-index:13; text-align:center; }
+  #end h2{ font-size:clamp(32px,5vw,58px); letter-spacing:4px; margin-bottom:14px; text-shadow:0 0 30px currentColor; }
+  #end p{ max-width:580px; line-height:1.75; color:#9fb4dd; font-size:16px; }
+  #end button{ margin-top:28px; }
+  #toast{ position:absolute; left:50%; top:22%; transform:translate(-50%,-8px); z-index:11; pointer-events:none;
+          background:rgba(20,40,80,.85); border:1px solid rgba(120,180,255,.4); color:#dff; padding:10px 20px;
+          border-radius:9px; font-size:15px; opacity:0; transition:opacity .35s, transform .35s; }
+  #flashov{ position:fixed; inset:0; z-index:9; pointer-events:none; background:#bfe; opacity:0; }
+  #terror{ position:fixed; inset:0; z-index:9; pointer-events:none; opacity:0;
+           background:radial-gradient(circle at center, transparent 34%, rgba(150,0,14,.3) 76%, rgba(0,0,0,.8) 100%);
+           transition:opacity .12s; will-change:opacity; }
+  #reticle{ position:fixed; z-index:15; width:18px; height:18px; border:1px solid rgba(170,225,255,.72); border-radius:50%;
+            pointer-events:none; transform:translate(-50%,-50%); box-shadow:0 0 12px rgba(80,190,255,.55); }
+  #reticle:before,#reticle:after{ content:''; position:absolute; background:rgba(190,235,255,.82); }
+  #reticle:before{ width:6px; height:1px; left:5px; top:8px; } #reticle:after{ width:1px; height:6px; left:8px; top:5px; }
+  #objective{ position:absolute; left:20px; bottom:22px; max-width:min(420px,72vw); color:#b7c9e7; font-size:12px; line-height:1.5;
+              text-shadow:0 2px 8px #000; }
+  #objective b{ display:block; color:#e4f6ff; font-size:14px; font-weight:600; }
+  #threat{ position:absolute; right:20px; bottom:22px; width:120px; text-align:right; color:#7185a5; font-size:10px; letter-spacing:1px; }
+  #threatbar{ height:3px; margin-top:6px; background:#142036; overflow:hidden; }
+  #threatbar i{ display:block; width:0; height:100%; background:#d64652; box-shadow:0 0 10px #e33; transition:width .12s; }
+  #fps{ position:fixed; right:20px; bottom:48px; color:#69819d; font:10px/1 monospace; letter-spacing:0; }
+  #fps.good{ color:#63cda2; } #fps.warn{ color:#e1a955; }
+  #settingsBtn{ position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:18; pointer-events:auto; width:38px; height:38px;
+                border:1px solid rgba(120,170,220,.35); background:rgba(5,12,26,.78); color:#bcd4f5; font-size:20px; cursor:pointer; border-radius:6px; }
+  #settingsBtn:hover{ background:#10223a; }
+  #settings{ position:fixed; inset:0; z-index:24; display:none; align-items:center; justify-content:center; pointer-events:auto; background:rgba(0,3,8,.84); }
+  #settingsPanel{ width:min(460px,92vw); background:#07111f; border:1px solid #27415e; padding:24px; box-shadow:0 18px 70px #000; }
+  #settingsPanel h2{ font-size:22px; font-weight:600; margin-bottom:20px; }
+  .setting{ display:grid; grid-template-columns:145px 1fr 58px; align-items:center; gap:12px; margin:15px 0; color:#9db2ce; font-size:13px; }
+  .setting input{ width:100%; accent-color:#63d3d1; } .setting output{ text-align:right; color:#dff; font:12px monospace; }
+  .settingsActions{ display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+  .settingsActions button{ border:1px solid #31516f; background:#102237; color:#d8eaff; padding:9px 14px; cursor:pointer; }
+  .settingsActions button.primary{ background:#58cdd0; color:#031116; border-color:#58cdd0; font-weight:700; }
+  #err{ position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+        background:#010409; color:#f88; font-size:16px; text-align:center; padding:30px; line-height:1.6; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="vig"></div>
+<div id="flashov"></div>
+<div id="terror"></div>
+<div id="reticle"></div>
+
+<div id="ui">
+  <div id="hud">
+    <div class="block">
+      <div class="lbl">ГЛУБИНА</div>
+      <div class="val" id="depth">0 м</div>
+      <div style="font-size:11px;color:#5c6b8f;margin-top:2px">цель: <b style="color:#9ef">520 м</b></div>
+    </div>
+    <div class="block" style="text-align:center;min-width:200px">
+      <div class="lbl">Корпус</div>
+      <div id="hpwrap"><div id="hp"></div></div>
+      <div style="font-size:11px;color:#8ef;margin-top:4px">свет-вспышка</div>
+      <div id="chargewrap"><div id="chargebar"></div></div>
+    </div>
+    <div class="block" style="text-align:right">
+      <div class="lbl">Состояние</div>
+      <div class="val" id="lumen">цел</div>
+      <div id="mood" style="font-size:11px;color:#7d92c0;margin-top:2px">покой</div>
+    </div>
+  </div>
+
+  <div id="dialog">
+    <div class="speaker" id="dlgSpeaker"></div>
+    <div id="dlgText"></div>
+    <div class="press">[ ЛКМ / ПРОБЕЛ / E ] — дальше</div>
+  </div>
+  <div id="toast"></div>
+  <div id="objective"><span>ЗАДАЧА</span><b id="objectiveText">Добраться до первого сигнала</b></div>
+  <button id="settingsBtn" title="Настройки" aria-label="Открыть настройки">⚙</button>
+  <div id="fps">-- FPS</div>
+  <div id="threat">КОНТАКТ<div id="threatbar"><i id="threatfill"></i></div></div>
+</div>
+
+<div id="big">
+  <h1>ГЛУБИНА</h1>
+  <div class="sub">Четыре экспедиции ушли к маяку «Тихий». Ни одна не вернулась. Их костюмы всё ещё передают пульс.<br><b>Спуск займёт девяносто секунд. Не верь голосу в наушнике.</b></div>
+  <button class="pill" id="startBtn">СПУСТИТЬСЯ</button>
+  <div class="cred">клик — захват мыши · 360° обзор · Esc — освободить · WASD — уклонение · Пробел — импульс света</div>
+</div>
+
+<div id="end">
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <button class="pill" id="againBtn">ВЕРНУТЬСЯ В ПУЧИНУ</button>
+</div>
+
+<div id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div id="settingsPanel">
+    <h2 id="settingsTitle">Настройки экспедиции</h2>
+    <label class="setting"><span>Контрастность</span><input id="contrastInput" type="range"><output id="contrastOut"></output></label>
+    <label class="setting"><span>Скорость спуска</span><input id="speedInput" type="range"><output id="speedOut"></output></label>
+    <label class="setting"><span>Общий звук</span><input id="volumeInput" type="range"><output id="volumeOut"></output></label>
+    <label class="setting"><span>Громкость речи</span><input id="voiceInput" type="range"><output id="voiceOut"></output></label>
+    <label class="setting"><span>Чувствительность</span><input id="sensitivityInput" type="range"><output id="sensitivityOut"></output></label>
+    <div class="settingsActions"><button id="settingsReset">Сбросить</button><button class="primary" id="settingsClose">Продолжить</button></div>
+  </div>
+</div>
+<div id="err"></div>
+
+<!-- Конфигурация вынесена отдельно: настройки игры и озвучка диалогов. -->
+<script src="game-config.js"></script>
+<script src="dialogue-config.js"></script>
+<script src="three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var errBox = document.getElementById('err');
+  function fatal(msg){
+    errBox.style.display = 'flex';
+    errBox.innerHTML = msg;
+  }
+  window.addEventListener('error', function(event){
+    console.error('GLUBINA runtime error:', event.error || event.message);
+    errBox.dataset.runtimeError = event.message + ' @ ' + event.lineno + ':' + event.colno;
+  });
+
+  function boot() {
+    if (!window.THREE) { fatal('Three.js не загрузился.<br>Нет файла three.min.js рядом с игрой и нет доступа к интернету.<br>Положите three.min.js в ту же папку.'); return; }
+
+    // ==================== РЕНДЕР ====================
+    var cv = document.getElementById('cv');
+    var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+    // 1.0 вместо 1.15 по DPR: на HiDPI-экранах это сразу четверть меньше пикселей.
+    var MAX_DPR = 1.0, MIN_SCALE = 0.62;
+    var renderScale = Math.min(devicePixelRatio || 1, MAX_DPR);
+    renderer.setPixelRatio(renderScale);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.42;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    // Почти все прозрачные материалы аддитивные — сортировка ~400 объектов каждый кадр не нужна.
+    renderer.sortObjects = false;
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x071726);
+    scene.fog = new THREE.FogExp2(0x071521, 0.009);
+
+    var camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 300);
+
+    // ==================== UI ====================
+    function $(id){ return document.getElementById(id); }
+    var depthEl = $('depth'), hpEl = $('hp'), chargebar = $('chargebar');
+    var lumenEl = $('lumen'), moodEl = $('mood');
+    var terrorEl = $('terror'), reticleEl = $('reticle'), objectiveText = $('objectiveText'), threatFill = $('threatfill'), fpsEl = $('fps');
+    var dialog = $('dialog'), dlgSpeaker = $('dlgSpeaker'), dlgText = $('dlgText');
+    var big = $('big'), endDiv = $('end'), endTitle = $('endTitle'), endText = $('endText');
+    var toast = $('toast'), flashov = $('flashov');
+    var settingsDiv = $('settings'), settingsBtn = $('settingsBtn');
+    var contrastInput = $('contrastInput'), speedInput = $('speedInput'), volumeInput = $('volumeInput'), voiceInput = $('voiceInput'), sensitivityInput = $('sensitivityInput');
+    var contrastOut = $('contrastOut'), speedOut = $('speedOut'), volumeOut = $('volumeOut'), voiceOut = $('voiceOut'), sensitivityOut = $('sensitivityOut');
+
+    // ==================== СОСТОЯНИЕ ====================
+    var TARGET_DEPTH = 520;
+    var MAXCHARGE = 100;
+    var configSource = window.GLUBINA_GAME_CONFIG || { defaults:{ contrast:1, descentSpeed:6.2, masterVolume:0.7, voiceVolume:1, mouseSensitivity:1 }, limits:{} };
+    var settings = Object.assign({}, configSource.defaults);
+    try { Object.assign(settings, JSON.parse(localStorage.getItem('glubina_settings') || '{}')); } catch (e) {}
+    var FORWARD_VY = -settings.descentSpeed;
+
+    var started = false, overMenu = false;
+    var CHARGE = 100, HP = 3, LUMEN = 0;
+    var dialogVisible = false, dialogQueue = [], dialogs = {};
+    var endTriggered = false, gameOverFired = false;
+    var fear = 0, contacts = 0, damageCooldown = 0;
+    var hudAccumulator = 0;
+
+    var yaw = 0, pitch = 0, targetPitch = 0;
+    var mouseNX = 0, mouseNY = 0;
+    var keys = {}, pointerLocked = false, settingsWasRunning = false;
+    var player = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+
+    function cssProp(p, v){ document.body.style[p] = v; }
+    function configureRange(input, key){
+      var limits = configSource.limits[key] || [0, 1, 0.01];
+      input.min = limits[0]; input.max = limits[1]; input.step = limits[2]; input.value = settings[key];
+    }
+    function clampSetting(key, value){
+      var limits = configSource.limits[key]; value = Number(value);
+      if (!limits || !isFinite(value)) return configSource.defaults[key];
+      return Math.max(limits[0], Math.min(limits[1], value));
+    }
+    function applySettings(save){
+      settings.contrast = clampSetting('contrast', contrastInput.value);
+      settings.descentSpeed = clampSetting('descentSpeed', speedInput.value);
+      settings.masterVolume = clampSetting('masterVolume', volumeInput.value);
+      settings.voiceVolume = clampSetting('voiceVolume', voiceInput.value);
+      settings.mouseSensitivity = clampSetting('mouseSensitivity', sensitivityInput.value);
+      FORWARD_VY = -settings.descentSpeed;
+      cv.style.filter = 'contrast(' + settings.contrast + ')';
+      contrastOut.value = settings.contrast.toFixed(2) + 'x'; speedOut.value = settings.descentSpeed.toFixed(1) + ' м/с';
+      volumeOut.value = Math.round(settings.masterVolume * 100) + '%'; voiceOut.value = Math.round(settings.voiceVolume * 100) + '%';
+      sensitivityOut.value = settings.mouseSensitivity.toFixed(2) + 'x';
+      if (masterBus) masterBus.gain.setTargetAtTime(settings.masterVolume, AC.currentTime, 0.03);
+      if (voiceBus) voiceBus.gain.setTargetAtTime(settings.voiceVolume, AC.currentTime, 0.03);
+      if (save) localStorage.setItem('glubina_settings', JSON.stringify(settings));
+    }
+    function openSettings(){
+      settingsWasRunning = started && !overMenu; overMenu = true; settingsDiv.style.display = 'flex';
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+    function closeSettings(){
+      settingsDiv.style.display = 'none'; overMenu = settingsWasRunning ? false : overMenu;
+      applySettings(true);
+      if (settingsWasRunning) requestPointerCapture();
+    }
+    configureRange(contrastInput, 'contrast'); configureRange(speedInput, 'descentSpeed');
+    configureRange(volumeInput, 'masterVolume'); configureRange(voiceInput, 'voiceVolume'); configureRange(sensitivityInput, 'mouseSensitivity');
+    applySettings(false);
+
+    // ==================== АУДИО ====================
+    // Процедурная партитура: дрон, давление воды, пульс и событийные удары.
+    // Она создаётся Web Audio API и работает офлайн, без mp3-файлов.
+    var AC = null, audioStarted = false, musicBus, masterBus, voiceBus, droneGain, noiseGain, pulseGain;
+    var droneA, droneB, noiseSource, nextPulse = 0, voiceAudio = new Audio();
+    voiceAudio.preload = 'auto';
+    function ac(){
+      if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+      return AC;
+    }
+    function startSoundscape(){
+      var a = ac(); if (!a || audioStarted) return;
+      audioStarted = true;
+      masterBus = a.createGain(); masterBus.gain.value = settings.masterVolume; masterBus.connect(a.destination);
+      musicBus = a.createGain(); musicBus.gain.value = 0.42; musicBus.connect(masterBus);
+      voiceBus = a.createGain(); voiceBus.gain.value = settings.voiceVolume;
+      var voiceSource = a.createMediaElementSource(voiceAudio); voiceSource.connect(voiceBus); voiceBus.connect(masterBus);
+      var low = a.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 540; low.Q.value = 1.2; low.connect(musicBus);
+      droneGain = a.createGain(); droneGain.gain.value = 0.055; droneGain.connect(low);
+      droneA = a.createOscillator(); droneB = a.createOscillator();
+      droneA.type = 'sawtooth'; droneB.type = 'triangle'; droneA.frequency.value = 43.65; droneB.frequency.value = 65.41;
+      droneA.detune.value = -7; droneB.detune.value = 5; droneA.connect(droneGain); droneB.connect(droneGain); droneA.start(); droneB.start();
+      var len = a.sampleRate * 4, buf = a.createBuffer(1, len, a.sampleRate), dat = buf.getChannelData(0);
+      var lastNoise = 0;
+      for (var i = 0; i < len; i++) { lastNoise = lastNoise * 0.985 + (Math.random() * 2 - 1) * 0.015; dat[i] = lastNoise; }
+      noiseSource = a.createBufferSource(); noiseSource.buffer = buf; noiseSource.loop = true;
+      noiseGain = a.createGain(); noiseGain.gain.value = 0.08; noiseSource.connect(noiseGain); noiseGain.connect(low); noiseSource.start();
+      pulseGain = a.createGain(); pulseGain.gain.value = 1; pulseGain.connect(musicBus);
+    }
+    function tone(f, dur, type, vol, slide){
+      dur = dur || 0.14; type = type || 'sine'; vol = vol || 0.1;
+      var a = ac(); if (!a) return;
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.value = f;
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), a.currentTime + dur);
+      g.gain.setValueAtTime(vol, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+      o.connect(g); g.connect(musicBus || a.destination); o.start(); o.stop(a.currentTime + dur);
+    }
+    function scareHit(power){
+      tone(54, 0.65, 'sawtooth', 0.12 * power, -28);
+      tone(720, 0.08, 'square', 0.025 * power, -500);
+    }
+    function updateSoundscape(now){
+      if (!audioStarted) return;
+      var depth = Math.min(1, Math.max(0, -player.y / TARGET_DEPTH));
+      droneGain.gain.setTargetAtTime(0.05 + depth * 0.07 + fear * 0.06, AC.currentTime, 0.25);
+      noiseGain.gain.setTargetAtTime(0.06 + depth * 0.06, AC.currentTime, 0.5);
+      droneA.frequency.setTargetAtTime(43.65 - depth * 7 + fear * 5, AC.currentTime, 0.3);
+      if (now > nextPulse && started && !overMenu) {
+        var gap = Math.max(0.34, 1.25 - fear * 0.72 - depth * 0.28);
+        tone(52, 0.1, 'sine', 0.08 + fear * 0.06, -12);
+        setTimeout(function(){ if (started && !overMenu) tone(46, 0.12, 'sine', 0.055 + fear * 0.04, -10); }, 130);
+        nextPulse = now + gap;
+      }
+    }
+
+    // ==================== МИР ====================
+    // Lambert вместо Standard: та же палитра и фасеточный вид (плоские нормали у icosahedron),
+    // но шейдер в разы дешевле — это главный выигрыш на встроенной графике.
+    var ROCK_A = new THREE.MeshLambertMaterial({ color: 0x2c3f60, emissive: 0x0a1626, emissiveIntensity: 0.6 });
+    var ROCK_B = new THREE.MeshLambertMaterial({ color: 0x35496e, emissive: 0x0c1a2e, emissiveIntensity: 0.6 });
+    var ROCK_C = new THREE.MeshLambertMaterial({ color: 0x22304a, emissive: 0x081320, emissiveIntensity: 0.6 });
+    var rocks = [];
+    var rockBuckets = Object.create(null);
+    var crystals = [];
+    var beacons = [];
+    var rings = [];
+    var spiders = [];
+    var particles = [];
+    var glows = [];
+
+    // Камни пакуются в instanced-чанки по 50 м глубины. Дальние чанки не рисуются вовсе,
+    // поэтому вместо ~2000 инстансов в кадр попадает только видимая «труба» вокруг игрока.
+    var ROCK_CHUNK = 50, ROCK_CULL = 165;
+    var rockGeometry = new THREE.IcosahedronGeometry(1, 0);
+    var rockMaterials = [ROCK_A, ROCK_B, ROCK_C];
+    var rockChunks = [], rockSpecs = [];
+    var rockMatrix = new THREE.Matrix4(), rockQuat = new THREE.Quaternion();
+    var rockEuler = new THREE.Euler(), rockPos = new THREE.Vector3(), rockScale = new THREE.Vector3();
+
+    function rock(x, y, z, r, mat){
+      var mi = mat === ROCK_A ? 0 : mat === ROCK_B ? 1 : 2;
+      var sx = 0.75 + Math.random() * 0.5;
+      rockSpecs.push({ x:x, y:y, z:z, r:r, sx:sx, mi:mi, rx:Math.random() * 3, ry:Math.random() * 3, rz:Math.random() * 3 });
+      var collider = { x:x, y:y, z:z, r:r * Math.max(sx, 1) };
+      rocks.push(collider);
+      var bucketId = Math.floor(-y / 10);
+      (rockBuckets[bucketId] || (rockBuckets[bucketId] = [])).push(collider);
+      return collider;
+    }
+
+    function flushRocks(){
+      var groups = Object.create(null), i, k, s, key;
+      for (i = 0; i < rockSpecs.length; i++) {
+        s = rockSpecs[i];
+        key = s.mi + '|' + Math.floor(-s.y / ROCK_CHUNK);
+        (groups[key] || (groups[key] = [])).push(s);
+      }
+      for (key in groups) {
+        var arr = groups[key], parts = key.split('|'), mi = +parts[0], ci = +parts[1];
+        var mesh = new THREE.InstancedMesh(rockGeometry, rockMaterials[mi], arr.length);
+        for (k = 0; k < arr.length; k++) {
+          s = arr[k];
+          rockEuler.set(s.rx, s.ry, s.rz); rockQuat.setFromEuler(rockEuler);
+          rockPos.set(s.x, s.y, s.z); rockScale.set(s.r * s.sx, s.r, s.r);
+          rockMatrix.compose(rockPos, rockQuat, rockScale);
+          mesh.setMatrixAt(k, rockMatrix);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+        rockChunks.push({ mesh: mesh, y: -(ci * ROCK_CHUNK + ROCK_CHUNK * 0.5) });
+      }
+      rockSpecs.length = 0;
+    }
+
+    function buildWorld(){
+      var i, k, a, r;
+      // верхнее плато (свободная зона в центре — точка старта)
+      for (i = 0; i < 110; i++) {
+        a = Math.random() * Math.PI * 2; r = 22 + Math.random() * 90;
+        rock(Math.cos(a) * r, 0.6 + Math.random() * 4, Math.sin(a) * r, 3 + Math.random() * 9, ROCK_C);
+      }
+
+      // плотный «колодец»: стены по кругу на каждом уровне глубины.
+      // Шаг 4.5 м и чуть крупнее камни — стена остаётся сплошной, а инстансов вдвое меньше.
+      var stepY = 4.5;
+      var steps = Math.ceil((TARGET_DEPTH + 60) / stepY);
+      for (i = 0; i < steps; i++) {
+        var y = -i * stepY;
+        for (k = 0; k < 8; k++) {
+          a = k * Math.PI / 4 + i * 0.05;
+          r = 24 + Math.sin(i * 0.25 + k * 1.1) * 2.5 + (Math.random() - 0.5) * 1.5;
+          var mat = ((i + k) % 3 === 0) ? ROCK_C : ((i + k) % 2 ? ROCK_A : ROCK_B);
+          rock(Math.cos(a) * r, y + (Math.random() - 0.5) * 2.4, Math.sin(a) * r, 3.4 + Math.random() * 4.4, mat);
+        }
+        // выступающие валуны внутрь коридора
+        if (i % 4 === 0) {
+          var ba = Math.random() * Math.PI * 2;
+          rock(Math.cos(ba) * 16, y + 1, Math.sin(ba) * 16, 2.4 + Math.random() * 2.8, ROCK_C);
+        }
+      }
+
+      flushRocks();
+
+      // кристаллы-ресурсы ближе к коридору — их видно и можно собрать
+      var crystalGeometry = new THREE.OctahedronGeometry(1, 0);
+      // Кристаллы и так светятся ореолом-спрайтом: MeshBasic даёт тот же вид без PBR-расчёта.
+      var crystalMaterial = new THREE.MeshBasicMaterial({ color: 0x55e6ff });
+      for (i = 0; i < 60; i++) {
+        var cy = -18 - i * (TARGET_DEPTH * 1.12) / 90;
+        var ca = Math.random() * Math.PI * 2, cr = 9 + Math.random() * 9;
+        var c = new THREE.Mesh(crystalGeometry, crystalMaterial);
+        c.scale.setScalar(0.6 + Math.random() * 0.9);
+        c.position.set(Math.cos(ca) * cr, cy, Math.sin(ca) * cr);
+        scene.add(c); crystals.push(c);
+        addGlow(c.position.x, c.position.y, c.position.z, 0x44eeff, 2.6, 0.85);
+      }
+
+      // Вехи используют emissive-спрайты: десятки PointLight здесь убивали FPS.
+      for (i = 1; i < 14; i++) {
+        var ly = -i * 40, lx = Math.cos(i * 2.1) * 9, lz = Math.sin(i * 2.1) * 9;
+        addGlow(lx, ly, lz, 0x66aaff, 7, 0.62);
+      }
+
+      // светящийся ствол шахты — ось спуска
+      var shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(6.5, 6.5, TARGET_DEPTH + 50, 24, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x2a6ab0, transparent: true, opacity: 0.045, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      shaft.position.y = -(TARGET_DEPTH + 50) / 2 + 6;
+      scene.add(shaft);
+
+      // поверхность воды сверху — мягкий свет
+      var surf = new THREE.Mesh(
+        new THREE.CircleGeometry(70, 32),
+        new THREE.MeshBasicMaterial({ color: 0x2f7fc0, transparent: true, opacity: 0.25, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      surf.rotation.x = -Math.PI / 2; surf.position.y = 4; scene.add(surf);
+
+      // светящиеся кольца вдоль ствола — маркеры глубины
+      var ringMat = new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      for (i = 1; i <= 14; i++) {
+        var rg = new THREE.Mesh(new THREE.TorusGeometry(7, 0.35, 8, 28), ringMat);
+        rg.position.y = -i * 36;
+        rg.rotation.x = Math.PI / 2;
+        scene.add(rg);
+        rings.push(rg);
+      }
+
+      // далёкие маячки-вехи: видимы сквозь туман, дают ощущение глубины
+      for (i = 1; i <= 5; i++) {
+        addGlow(0, -i * 100, 0, 0x33ffaa, 12, 0.55, true);
+      }
+    }
+
+    function makeParticles(){
+      var geo = new THREE.BufferGeometry();
+      var N = 420, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+      for (var i = 0; i < N; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 400;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 600;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 400;
+        col[i * 3] = 0.25 + Math.random() * 0.3;
+        col[i * 3 + 1] = 0.5 + Math.random() * 0.4;
+        col[i * 3 + 2] = 0.8 + Math.random() * 0.2;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      var mat = new THREE.PointsMaterial({ size: 0.6, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+      var p = new THREE.Points(geo, mat);
+      scene.add(p);
+      particles.push({ mesh: p });
+    }
+
+    // ==================== СВЕТ ====================
+    // Два источника вместо четырёх: каждый активный свет — это ещё один проход по всем пикселям.
+    // Ambient и точечный «фонарь» заменены одним усиленным HemisphereLight.
+    var hemi = new THREE.HemisphereLight(0x7fb6e0, 0x101923, 1.05);
+    scene.add(hemi);
+    var beamTarget = new THREE.Object3D();
+    beamTarget.position.set(0, -0.12, -12);
+    camera.add(beamTarget);
+    var beamLight = new THREE.SpotLight(0xc7efff, 10.5, 190, 0.86, 0.62, 1.2);
+    beamLight.position.set(0, 0.3, 0.3);
+    beamLight.target = beamTarget;
+    camera.add(beamLight);
+    scene.add(camera);
+    var BASE_BEAM = 10.5, flashBoost = 0;
+    // мягкое объёмное свечение (спрайты)
+    var glowTex = (function(){
+      var c = document.createElement('canvas'); c.width = c.height = 128;
+      var g = c.getContext('2d');
+      var rad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      rad.addColorStop(0, 'rgba(255,255,255,1)');
+      rad.addColorStop(0.25, 'rgba(180,225,255,0.75)');
+      rad.addColorStop(0.6, 'rgba(80,150,255,0.22)');
+      rad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rad; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    function addGlow(x, y, z, color, size, opacity, noFog){
+      var m = new THREE.SpriteMaterial({ map: glowTex, color: color, transparent: true, opacity: opacity == null ? 0.85 : opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+      if (noFog) m.fog = false;
+      var spr = new THREE.Sprite(m);
+      spr.position.set(x, y, z); spr.scale.set(size, size, 1);
+      scene.add(spr);
+      // Аддитивные спрайты — самый дорогой по fill-rate слой, поэтому дальние гасим.
+      glows.push({ spr: spr, x: x, y: y, z: z, noCull: !!noFog });
+      return spr;
+    }
+    // ореол вокруг «фонаря» игрока
+    var aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x8fd8ff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    aura.scale.set(9, 9, 1); aura.position.set(0, 0, -2); camera.add(aura);
+
+    // ==================== МАЯКИ ====================
+    function buildBeacons(){
+      var beaconGeometry = new THREE.SphereGeometry(0.9, 8, 6);
+      var beaconMaterials = [new THREE.MeshBasicMaterial({ color:0x33ffdd }), new THREE.MeshBasicMaterial({ color:0x99ffff })];
+      for (var i = 0; i < 16; i++) {
+        var y = -(i * 36 + 14);
+        var ang = i * 1.9;
+        var r = (i % 2 === 0) ? 9 : 6;
+        var col = (i % 3 === 0) ? 0x33ffdd : 0x99ffff;
+        var core = new THREE.Mesh(beaconGeometry, i % 3 === 0 ? beaconMaterials[0] : beaconMaterials[1]);
+        core.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+        scene.add(core);
+        addGlow(core.position.x, core.position.y, core.position.z, col, 9, 0.75);
+        beacons.push(core);
+      }
+    }
+
+    // нижний целевой столб
+    var targetCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(2, 6, TARGET_DEPTH * 0.8, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x006644, transparent: true, opacity: 0.12, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+    );
+    targetCore.position.set(0, -TARGET_DEPTH, 0);
+    scene.add(targetCore);
+    addGlow(0, -TARGET_DEPTH, 0, 0x33ff99, 40, 0.9, true);
+
+    // ==================== ПРОПАВШИЕ НЫРЯЛЬЩИКИ ====================
+    function lostDiver(x, y, z, crew){
+      var g = new THREE.Group();
+      var suit = new THREE.MeshLambertMaterial({ color: 0x111923, emissive: 0x03070b, emissiveIntensity: 0.7 });
+      var bone = new THREE.MeshLambertMaterial({ color: 0x26303a });
+      var visorMat = new THREE.MeshBasicMaterial({ color: crew === 3 ? 0xff563f : 0xd07a35, transparent: true, opacity: 0.86 });
+      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.9, 2.1, 8), suit); torso.rotation.z = 0.1; g.add(torso);
+      var helmet = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 10), bone); helmet.position.y = 1.45; helmet.scale.z = 0.78; g.add(helmet);
+      var visor = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54), visorMat);
+      visor.position.set(0, 1.5, 0.43); visor.rotation.x = Math.PI * 0.06; g.add(visor);
+      var pack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, 0.55), suit); pack.position.set(0, 0.15, -0.62); g.add(pack);
+      var limbGeo = new THREE.CylinderGeometry(0.16, 0.22, 1.8, 6);
+      for (var k = 0; k < 4; k++) {
+        var limb = new THREE.Mesh(limbGeo, suit);
+        limb.position.set(k % 2 ? 0.75 : -0.75, k < 2 ? 0.15 : -1.55, 0);
+        limb.rotation.z = (k % 2 ? -1 : 1) * (k < 2 ? 0.55 : 0.16);
+        limb.rotation.x = (crew - 1.5) * 0.14;
+        g.add(limb);
+      }
+      var cableMat = new THREE.LineBasicMaterial({ color: 0x171e25, transparent: true, opacity: 0.9 });
+      var cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0.4, -0.5), new THREE.Vector3(0.8, -0.4, -1.4), new THREE.Vector3(-0.5, -1.2, -2.3)
+      ]), cableMat); g.add(cable);
+      addGlow(x, y + 1.5, z, crew === 3 ? 0xff3322 : 0xcc6633, 3.4, 0.3);
+      g.position.set(x, y, z); g.rotation.set(Math.random() * 0.35, Math.random() * Math.PI * 2, Math.random() * 0.3);
+      scene.add(g);
+      g.userData = { alive:true, crew:crew, state:'dormant', baseY:y, spawnX:x, spawnY:y, spawnZ:z, t:Math.random()*9, stateTime:0, attackCooldown:0, revealed:false, visor:visorMat };
+      spiders.push(g);
+      return g;
+    }
+    function buildSpiders(){
+      for (var i = 0; i < 22; i++) {
+        var y = -(46 + i * 23 + Math.random() * 9);
+        var ang = Math.random() * Math.PI * 2;
+        var r = 7 + Math.random() * 11;
+        lostDiver(Math.cos(ang) * r, y, Math.sin(ang) * r, i % 4);
+      }
+    }
+
+    // ==================== СЮЖЕТ / ОЗВУЧКА ====================
+    var SCRIPT = window.GLUBINA_DIALOGUES || {};
+    var activeLine = null, lineUnlockAt = 0, voiceFinished = true, voiceFailed = false, lastDialogPrompt = '';
+    function stopVoice(){ voiceAudio.pause(); voiceAudio.removeAttribute('src'); voiceAudio.load(); voiceFinished = true; }
+    function showNext(){
+      stopVoice();
+      var line = dialogQueue.shift();
+      if (!line) { dialog.style.display = 'none'; dialogVisible = false; activeLine = null; return; }
+      activeLine = line;
+      lineUnlockAt = performance.now() + Math.max(0, Number(line.minDuration) || 0) * 1000;
+      voiceFinished = !line.audio; voiceFailed = false;
+      dlgSpeaker.textContent = line.speaker || '';
+      dlgText.textContent = line.text || '';
+      lastDialogPrompt = '';
+      dialog.querySelector('.press').textContent = 'СЛУШАЙТЕ СООБЩЕНИЕ';
+      dialog.style.display = 'block'; dialogVisible = true;
+      if (line.audio) {
+        voiceAudio.src = line.audio; voiceAudio.currentTime = 0;
+        voiceAudio.onended = function(){ voiceFinished = true; updateDialogPrompt(); };
+        voiceAudio.onerror = function(){ voiceFailed = true; voiceFinished = true; updateDialogPrompt(); };
+        var playResult = voiceAudio.play();
+        if (playResult && playResult.catch) playResult.catch(function(){ voiceFailed = true; voiceFinished = true; updateDialogPrompt(); });
+      }
+      updateDialogPrompt();
+    }
+    function lineCanAdvance(){
+      if (!activeLine || performance.now() < lineUnlockAt) return false;
+      return !activeLine.lockUntilAudioEnds || voiceFinished || voiceFailed;
+    }
+    function updateDialogPrompt(){
+      if (!dialogVisible) return;
+      var remaining = Math.max(0, Math.ceil((lineUnlockAt - performance.now()) / 1000));
+      var press = dialog.querySelector('.press');
+      var prompt;
+      if (remaining > 0) prompt = 'СООБЩЕНИЕ · ' + remaining + ' СЕК.';
+      else if (activeLine && activeLine.lockUntilAudioEnds && !voiceFinished) prompt = 'ВОСПРОИЗВОДИТСЯ СООБЩЕНИЕ';
+      else prompt = '[ ЛКМ / ПРОБЕЛ / E ] — ДАЛЬШЕ';
+      if (prompt !== lastDialogPrompt) { press.textContent = prompt; lastDialogPrompt = prompt; }
+    }
+    function queueLines(arr){
+      if (!arr) return;
+      for (var i = 0; i < arr.length; i++) dialogQueue.push(arr[i]);
+      if (!dialogVisible) showNext();
+    }
+    function advanceDialog(){ if (dialogVisible && lineCanAdvance()) showNext(); }
+
+    // ==================== HUD ====================
+    function updateHUD(){
+      var d = Math.max(0, Math.floor(-player.y));
+      depthEl.innerHTML = d + ' <b>м</b>';
+      hpEl.style.width = (HP / 3 * 100) + '%';
+      hpEl.style.background = HP > 2 ? 'linear-gradient(90deg,#3fd,#8e6)' : HP > 1 ? 'linear-gradient(90deg,#fa2,#fc6)' : 'linear-gradient(90deg,#f44,#f88)';
+      chargebar.style.width = Math.max(0, (CHARGE / MAXCHARGE * 100)) + '%';
+      var frac = (-player.y) / TARGET_DEPTH;
+      moodEl.textContent = fear > 0.72 ? 'контакт рядом' : frac < 0.28 ? 'сигнал чист' : frac < 0.62 ? 'чужой канал' : 'давление критическое';
+      lumenEl.textContent = HP < 2 ? 'разгерметизация' : fear > 0.6 ? 'движение' : 'цел';
+      threatFill.style.width = Math.round(fear * 100) + '%';
+      terrorEl.style.opacity = Math.max(0, fear * 0.72 + (HP < 2 ? 0.18 : 0));
+      if (frac < 0.23) objectiveText.textContent = 'Добраться до сигнала экипажа 01';
+      else if (frac < 0.58) objectiveText.textContent = 'Не подпускать пустые костюмы';
+      else if (frac < 0.9) objectiveText.textContent = 'Найти четыре метки экспедиций';
+      else objectiveText.textContent = 'Решить, кому принадлежит маяк';
+    }
+
+    // ==================== ВСПЫШКА ====================
+    function flash(){
+      if (!started || overMenu) return;
+      if (CHARGE < 8) return;
+      CHARGE -= 8;
+      for (var i = 0; i < spiders.length; i++) {
+        var sp = spiders[i], du = sp.userData;
+        var ddx = sp.position.x - player.x, ddy = sp.position.y - player.y, ddz = sp.position.z - player.z;
+        var dist = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+        if (du.alive && dist < 30) {
+          du.state = 'stunned'; du.stateTime = 2.4; du.attackCooldown = 3.2; du.revealed = true;
+          if (dist > 0.01) { sp.position.x += ddx / dist * 7; sp.position.z += ddz / dist * 7; }
+          du.visor.color.setHex(0x66ddff); du.visor.opacity = 1;
+        }
+      }
+      fear = Math.max(0, fear - 0.38);
+      flashov.style.transition = 'none';
+      flashov.style.opacity = 0.5;
+      requestAnimationFrame(function(){ flashov.style.transition = 'opacity .3s'; flashov.style.opacity = 0; });
+      flashBoost = 1;
+      tone(680, 0.12, 'triangle', 0.14, 300);
+      updateHUD();
+    }
+
+    function overlayEnd(title, text, color){
+      endTitle.textContent = title;
+      endTitle.style.color = color;
+      endText.textContent = text;
+      endDiv.style.display = 'flex';
+      overMenu = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      tone(80, 1, 'sawtooth', 0.18, -30);
+    }
+
+    function showToast(t){
+      toast.style.opacity = 1;
+      toast.style.transform = 'translate(-50%,0)';
+      toast.textContent = t;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(function(){ toast.style.opacity = 0; toast.style.transform = 'translate(-50%,-8px)'; }, 1400);
+    }
+
+    // ==================== ОБНОВЛЕНИЕ ====================
+    var fwd = new THREE.Vector3(), rightV = new THREE.Vector3(), tv = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+
+    function updateSpiders(dt){
+      var nearest = 999;
+      if (damageCooldown > 0) damageCooldown -= dt;
+      for (var i = 0; i < spiders.length; i++) {
+        var sp = spiders[i], u = sp.userData;
+        if (!u.alive) continue;
+        u.t += dt; u.stateTime -= dt; u.attackCooldown -= dt;
+        var dx = player.x - sp.position.x, dy = player.y - sp.position.y, dz = player.z - sp.position.z;
+        if (Math.abs(dy) > 70) { sp.visible = false; continue; }
+        sp.visible = true;
+        var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < nearest) nearest = d;
+        sp.lookAt(player.x, player.y + 0.5, player.z);
+        if (u.state === 'dormant') {
+          sp.position.y = u.baseY + Math.sin(u.t * 0.7) * 0.28;
+          if (d < 25) { u.state = 'stalking'; u.stateTime = 1.3 + Math.random(); contacts++; scareHit(0.55); }
+        } else if (u.state === 'stalking') {
+          var stalkSpeed = (keys.ShiftLeft || keys.ShiftRight) ? 1.3 : 3.1;
+          if (d > 0.01) { sp.position.x += dx / d * stalkSpeed * dt; sp.position.y += dy / d * stalkSpeed * dt; sp.position.z += dz / d * stalkSpeed * dt; }
+          sp.rotation.z = Math.sin(u.t * 3.7) * 0.18;
+          if (d < 12 && u.attackCooldown <= 0) { u.state = 'charging'; u.stateTime = 0.82; u.visor.opacity = 1; scareHit(0.8); }
+        } else if (u.state === 'charging') {
+          u.visor.opacity = 0.45 + Math.abs(Math.sin(u.t * 34)) * 0.55;
+          sp.rotation.z = Math.sin(u.t * 24) * 0.28;
+          if (u.stateTime <= 0) { u.state = 'lunging'; u.stateTime = 0.7; scareHit(1); }
+        } else if (u.state === 'lunging') {
+          if (d > 0.01) { sp.position.x += dx / d * 15.5 * dt; sp.position.y += dy / d * 15.5 * dt; sp.position.z += dz / d * 15.5 * dt; }
+          if (d < 2.5 && damageCooldown <= 0) {
+            HP--; CHARGE = Math.max(0, CHARGE - 18); damageCooldown = 1.6; u.attackCooldown = 3; u.state = 'stunned'; u.stateTime = 1.1;
+            fear = 1; scareHit(1.3); flashov.style.background = '#b20b18'; flashov.style.opacity = 0.6;
+            setTimeout(function(){ flashov.style.opacity = 0; flashov.style.background = '#bfe'; }, 180);
+            if (HP <= 0 && !gameOverFired) { gameOverFired = true; overlayEnd('КОСТЮМ ПРИНЯЛ ТЕБЯ', 'Теперь в глубине пять пустых шлемов. Мерак уже вызывает шестого.', '#ff6670'); }
+          }
+          if (u.stateTime <= 0) { u.state = 'stalking'; u.attackCooldown = 2.4; }
+        } else if (u.state === 'stunned') {
+          sp.rotation.z += dt * 1.4; u.visor.opacity = Math.max(0.3, Math.min(1, u.stateTime));
+          if (u.stateTime <= 0) { u.state = 'stalking'; u.visor.color.setHex(u.crew === 3 ? 0xff563f : 0xd07a35); u.visor.opacity = 0.86; }
+        }
+      }
+      var targetFear = nearest < 8 ? 1 : nearest < 16 ? 0.72 : nearest < 25 ? 0.38 : 0.06;
+      fear += (targetFear - fear) * Math.min(1, dt * (targetFear > fear ? 5 : 1.4));
+    }
+
+    function update(dt){
+      camera.getWorldDirection(fwd);
+      fwd.y = 0;
+      if (fwd.lengthSq() < 0.0001) fwd.set(0, 0, -1);
+      fwd.normalize();
+      rightV.crossVectors(fwd, UP);
+
+      var mz = 0, mx = 0;
+      if (keys.KeyW || keys.ArrowUp) mz += 1;
+      if (keys.KeyS || keys.ArrowDown) mz -= 1;
+      if (keys.KeyD || keys.ArrowRight) mx += 1;
+      if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+
+      var spd = (keys.ShiftLeft || keys.ShiftRight) ? 4.5 : 9.5;
+      tv.set(fwd.x * mz + rightV.x * mx, 0, fwd.z * mz + rightV.z * mx).multiplyScalar(spd);
+      player.vx += (tv.x - player.vx) * Math.min(1, 10 * dt);
+      player.vz += (tv.z - player.vz) * Math.min(1, 10 * dt);
+      player.vy = FORWARD_VY;
+
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      player.z += player.vz * dt;
+
+      if (player.y > 2) player.y = 2;
+
+      // Проверяем только камни в соседних 10-метровых слоях глубины.
+      var rockLayer = Math.floor(-player.y / 10);
+      for (var layer = rockLayer - 1; layer <= rockLayer + 1; layer++) {
+        var localRocks = rockBuckets[layer]; if (!localRocks) continue;
+        for (var i = 0; i < localRocks.length; i++) {
+          var rr = localRocks[i];
+          var dx = player.x - rr.x, dy = player.y - rr.y, dz = player.z - rr.z;
+          var d2 = dx * dx + dy * dy + dz * dz, lim = rr.r + 1.2;
+          if (d2 < lim * lim && d2 > 0.001) {
+            var d = Math.sqrt(d2), push = lim - d;
+            player.x += dx / d * push; player.z += dz / d * push;
+            player.vx *= 0.9; player.vz *= 0.9;
+          }
+        }
+      }
+
+      // Свободный обзор без Pointer Lock: в центральной зоне камера стабильна,
+      // у краев курсор непрерывно вращает ее на любое число оборотов.
+      if (!pointerLocked) {
+        var edgeX = Math.abs(mouseNX) < 0.16 ? 0 : (Math.abs(mouseNX) - 0.16) / 0.84 * Math.sign(mouseNX);
+        yaw -= edgeX * 2.35 * settings.mouseSensitivity * dt;
+        targetPitch = -mouseNY * 1.12;
+        pitch += (targetPitch - pitch) * Math.min(1, dt * 8.5);
+      }
+      pitch = Math.max(-1.48, Math.min(1.48, pitch));
+      camera.position.set(player.x, player.y, player.z);
+      camera.rotation.set(pitch + Math.sin(clock.elapsedTime * 2.1) * 0.006, yaw, Math.sin(clock.elapsedTime * 1.7) * 0.008, 'YXZ');
+
+      updateSpiders(dt);
+
+      // сюжетные чекпоинты
+      if (player.y < -120 && !dialogs.lamp0) { dialogs.lamp0 = 1; queueLines(SCRIPT.lamp0); showToast('Маяк «Первый» — сигнал принят'); }
+      if (player.y < -300 && !dialogs.lamp1) { dialogs.lamp1 = 1; queueLines(SCRIPT.lamp1); showToast('Маяк «Тихий» — сигнал искажён'); }
+
+      if (player.y < -TARGET_DEPTH && !endTriggered) {
+        endTriggered = true;
+        queueLines(SCRIPT.end);
+        setTimeout(function(){
+          if (!gameOverFired) overlayEnd('МАЯК ЖДЁТ РЕШЕНИЯ', 'Ты собрал свет. Поглотивший станет тенью. Свет, что ты нёс, теперь свободен.', '#66ffaa');
+        }, 3500);
+      }
+
+      // кристаллы
+      for (var c = 0; c < crystals.length; c++) {
+        var cr = crystals[c];
+        if (cr.userData.taken || Math.abs(player.y - cr.position.y) > 10) continue;
+        var cx = player.x - cr.position.x, cy2 = player.y - cr.position.y, cz = player.z - cr.position.z;
+        var cd = Math.sqrt(cx * cx + cy2 * cy2 + cz * cz);
+        if (cd < 2.0) {
+          cr.userData.taken = true; cr.visible = false;
+          CHARGE = Math.min(MAXCHARGE, CHARGE + 12);
+          tone(500, 0.08, 'sine', 0.09, 140);
+          updateHUD();
+        } else if (cd < 8 && cd > 0.001) {
+          cr.position.x += cx / cd * 1.5 * dt;
+          cr.position.y += cy2 / cd * 1.5 * dt;
+          cr.position.z += cz / cd * 1.5 * dt;
+          cr.rotation.y += dt * 3;
+        }
+      }
+
+      // Одно преобразование объекта вместо перезаписи сотен вершин в GPU-буфер.
+      for (var p = 0; p < particles.length; p++) {
+        particles[p].mesh.rotation.y += dt * 0.006;
+        particles[p].mesh.position.y = (particles[p].mesh.position.y + dt * 0.35) % 30;
+      }
+
+      hudAccumulator += dt;
+      if (hudAccumulator >= 0.1) { hudAccumulator = 0; updateHUD(); updateDialogPrompt(); }
+    }
+
+    // ==================== ЦИКЛ ====================
+    var clock = new THREE.Clock();
+    var perfFrames = 0, perfElapsed = 0, perfCooldown = 0;
+    // Адаптивное разрешение: окно 0.5 с, шаг 0.09, нижняя граница 0.62.
+    // Так просадка гасится за пару десятых секунды, а не за 5 секунд.
+    function tuneRenderScale(dt){
+      if (document.hidden || innerWidth < 2 || innerHeight < 2) return;
+      perfFrames++; perfElapsed += dt; perfCooldown -= dt;
+      if (perfElapsed < 0.5) return;
+      var fps = perfFrames / perfElapsed;
+      fpsEl.textContent = Math.round(fps) + ' FPS · ' + renderScale.toFixed(2) + 'x';
+      fpsEl.className = fps >= 58 ? 'good' : 'warn';
+      perfFrames = 0; perfElapsed = 0;
+      if (perfCooldown > 0) return;
+      var nextScale = renderScale;
+      if (fps < 57) nextScale = Math.max(MIN_SCALE, renderScale - 0.09);
+      else if (fps > 61 && renderScale < MAX_DPR) nextScale = Math.min(MAX_DPR, renderScale + 0.05);
+      if (Math.abs(nextScale - renderScale) > 0.001) {
+        renderScale = nextScale; renderer.setPixelRatio(renderScale);
+        renderer.setSize(innerWidth, innerHeight, false); perfCooldown = 1.2;
+      }
+    }
+    // Отсечение по расстоянию: туман всё равно скрывает дальше ~170 м.
+    function cullScene(){
+      var i, o, dx, dy, dz;
+      for (i = 0; i < rockChunks.length; i++) {
+        o = rockChunks[i];
+        o.mesh.visible = Math.abs(o.y - player.y) < ROCK_CULL;
+      }
+      for (i = 0; i < glows.length; i++) {
+        o = glows[i];
+        if (o.noCull) continue;
+        dx = o.x - player.x; dy = o.y - player.y; dz = o.z - player.z;
+        o.spr.visible = dx * dx + dy * dy + dz * dz < 30000;
+      }
+      for (i = 0; i < rings.length; i++) {
+        rings[i].visible = Math.abs(rings[i].position.y - player.y) < 175;
+      }
+      for (i = 0; i < beacons.length; i++) {
+        o = beacons[i];
+        dx = o.position.x - player.x; dy = o.position.y - player.y; dz = o.position.z - player.z;
+        o.visible = dx * dx + dy * dy + dz * dz < 26000;
+      }
+      for (i = 0; i < crystals.length; i++) {
+        o = crystals[i];
+        if (!o.userData.taken) o.visible = Math.abs(o.position.y - player.y) < 42;
+      }
+    }
+    var menuFrame = 0;
+    function animate(){
+      requestAnimationFrame(animate);
+      var dt = Math.min(0.05, clock.getDelta());
+      var active = started && !overMenu && !dialogVisible;
+      if (active) update(dt);
+      if (dialogVisible) updateDialogPrompt();
+      tuneRenderScale(dt);
+      updateSoundscape(clock.elapsedTime);
+      // Меню и пауза перекрыты почти непрозрачным оверлеем — 15 кадров/с достаточно.
+      if (!active && (menuFrame++ % 4) !== 0) return;
+      cullScene();
+      var t = clock.elapsedTime;
+      var lampPower = 0.82 + (CHARGE / MAXCHARGE) * 0.18;
+      beamLight.intensity = BASE_BEAM * lampPower * (1 + Math.sin(t * 1.3) * 0.025) + flashBoost * 12;
+      if (flashBoost > 0) flashBoost = Math.max(0, flashBoost - dt * 5);
+      for (var i = 0; i < beacons.length; i++) {
+        var b = beacons[i];
+        if (b.visible && Math.abs(b.position.y - player.y) < 90) b.scale.setScalar(1 + Math.sin(t * 2 + b.position.y) * 0.25);
+      }
+      renderer.render(scene, camera);
+    }
+
+    // ==================== СТАРТ/СБРОС ====================
+    function setupLevel(){
+      HP = 3; CHARGE = 100; LUMEN = 0; fear = 0; contacts = 0; damageCooldown = 0; hudAccumulator = 0;
+      endTriggered = false; gameOverFired = false;
+      player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.vz = 0;
+      yaw = 0; pitch = 0; targetPitch = 0; mouseNX = 0; mouseNY = 0;
+      dialogQueue = []; dialogs = {};
+      for (var i = 0; i < spiders.length; i++) {
+        var resetDiver = spiders[i], resetData = resetDiver.userData;
+        resetDiver.position.set(resetData.spawnX, resetData.spawnY, resetData.spawnZ);
+        resetData.state = 'dormant'; resetData.alive = true; resetData.stateTime = 0; resetData.attackCooldown = 0;
+        resetData.visor.opacity = 0.86; resetData.visor.color.setHex(resetData.crew === 3 ? 0xff563f : 0xd07a35);
+        resetDiver.visible = true;
+      }
+      dialog.style.display = 'none'; dialogVisible = false;
+      updateHUD();
+    }
+
+    function begin(){
+      var a = ac();
+      if (a && a.state === 'suspended' && a.resume) a.resume();
+      big.style.display = 'none';
+      endDiv.style.display = 'none';
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      started = true; overMenu = false;
+      startSoundscape();
+      setupLevel();
+      queueLines(SCRIPT.intro);
+      requestPointerCapture();
+    }
+
+    var startBtn = $('startBtn'), againBtn = $('againBtn');
+    startBtn.addEventListener('click', function(e){ e.preventDefault(); begin(); });
+    againBtn.addEventListener('click', function(e){ e.preventDefault(); begin(); });
+
+    // ==================== ВВОД / НАСТРОЙКИ ====================
+    var lastGate = 0;
+    function requestPointerCapture(){
+      if (!started || overMenu || !cv.requestPointerLock) return;
+      try { var result = cv.requestPointerLock(); if (result && result.catch) result.catch(function(){}); } catch (e) {}
+    }
+    document.addEventListener('pointerlockchange', function(){
+      pointerLocked = document.pointerLockElement === cv;
+      reticleEl.style.display = pointerLocked ? 'none' : 'block';
+    });
+    document.addEventListener('mousemove', function(e){
+      if (pointerLocked) {
+        yaw -= e.movementX * 0.00225 * settings.mouseSensitivity;
+        pitch -= e.movementY * 0.00225 * settings.mouseSensitivity;
+        pitch = Math.max(-1.48, Math.min(1.48, pitch));
+        return;
+      }
+      var r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+      mouseNX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      mouseNY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      reticleEl.style.left = e.clientX + 'px'; reticleEl.style.top = e.clientY + 'px';
+    });
+    cv.addEventListener('mousedown', function(e){
+      if (e.button !== 0 || !started || overMenu) return;
+      if (!pointerLocked) { requestPointerCapture(); return; }
+      if (dialogVisible) { advanceDialog(); return; }
+      var now = Date.now(); if (now - lastGate < 90) return; lastGate = now; flash();
+    });
+    cv.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    [contrastInput, speedInput, volumeInput, voiceInput, sensitivityInput].forEach(function(input){ input.addEventListener('input', function(){ applySettings(true); }); });
+    settingsBtn.addEventListener('click', openSettings);
+    $('settingsClose').addEventListener('click', closeSettings);
+    $('settingsReset').addEventListener('click', function(){
+      Object.assign(settings, configSource.defaults);
+      contrastInput.value=settings.contrast; speedInput.value=settings.descentSpeed; volumeInput.value=settings.masterVolume;
+      voiceInput.value=settings.voiceVolume; sensitivityInput.value=settings.mouseSensitivity; applySettings(true);
+    });
+    document.addEventListener('keydown', function(e){
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0) e.preventDefault();
+      if (settingsDiv.style.display === 'flex') { if (e.code === 'Escape') closeSettings(); return; }
+      if (dialogVisible && (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter')) { advanceDialog(); return; }
+      if (e.code === 'Space' && !dialogVisible) flash();
+      if (e.code === 'KeyP' && started && !dialogVisible) {
+        overMenu = !overMenu; if (!overMenu) requestPointerCapture(); showToast(overMenu ? 'Пауза' : 'Спуск продолжен');
+      }
+    });
+    document.addEventListener('keyup', function(e){ keys[e.code] = false; });
+
+    // ==================== СБОРКА + ЗАПУСК ====================
+    buildWorld();
+    makeParticles();
+    buildBeacons();
+    buildSpiders();
+    setupLevel();
+    animate();
+
+    window.addEventListener('resize', function(){
+      if (innerWidth < 2 || innerHeight < 2) return;
+      renderer.setSize(innerWidth, innerHeight);
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+    });
+
+    // сообщим в консоль, что игра поднялась
+    console.log('GLUBINA ready. THREE r' + THREE.REVISION);
+  }
+
+  // загрузка Three.js: локально уже подключён; если нет — тянем CDN
+  if (window.THREE) {
+    boot();
+  } else {
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = boot;
+    s.onerror = function(){
+      fatal('Three.js не загрузился.<br>Нет файла three.min.js рядом с игрой и нет доступа к интернету.');
+    };
+    document.head.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>
